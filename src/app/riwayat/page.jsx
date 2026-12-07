@@ -13,6 +13,7 @@ import { useAuth } from "@/components/AuthProvider"
 import Auth from "@/components/Auth"
 import Button from "@/components/Button"
 import Loading from "@/app/loading"
+import IkonKategori from "@/components/IkonKategori"
 
 const db = getFirestore(app)
 
@@ -29,10 +30,10 @@ const STATUS = {
   selesai: { nama: "Selesai", gaya: "bg-benar-muda text-benar" },
 }
 
-const Statistik = ({ label, nilai }) => (
-  <div className="rounded-2xl border-2 border-tinta bg-white p-4">
-    <div className="text-sm text-lembut">{label}</div>
-    <div className="font-display text-3xl font-extrabold tabular-nums">{nilai}</div>
+const Statistik = ({ label, nilai, warna }) => (
+  <div className={`goyang-hover rounded-2xl border-2 border-tinta p-4 shadow-[0_4px_0_0_var(--tinta)] ${warna}`}>
+    <div className="text-sm font-semibold opacity-80">{label}</div>
+    <div className="font-display text-4xl font-extrabold tabular-nums">{nilai}</div>
   </div>
 )
 
@@ -114,7 +115,7 @@ export default function RiwayatPage() {
     <div className="mx-auto max-w-4xl px-4 pb-24 pt-12 sm:px-6 sm:pt-16">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-extrabold sm:text-5xl">Riwayat</h1>
+          <h1 className="text-4xl font-extrabold sm:text-5xl"><span className="stabilo">Riwayat</span></h1>
           <p className="mt-2 text-lembut">Semua kuis yang kamu buat dan permainan yang pernah kamu host.</p>
         </div>
         <Link href="/buat-kuis">
@@ -125,9 +126,9 @@ export default function RiwayatPage() {
       </div>
 
       <div className="mt-8 grid grid-cols-3 gap-3">
-        <Statistik label="Kuis dibuat" nilai={kuis.length} />
-        <Statistik label="Permainan di-host" nilai={ruang.length} />
-        <Statistik label="Total pemain" nilai={totalPemain} />
+        <Statistik label="Kuis dibuat" nilai={kuis.length} warna="bg-biru text-white" />
+        <Statistik label="Permainan di-host" nilai={ruang.length} warna="bg-pensil text-tinta" />
+        <Statistik label="Total pemain" nilai={totalPemain} warna="bg-salah text-white" />
       </div>
 
       <div role="tablist" className="mt-10 flex flex-wrap gap-2 border-b-2 border-tinta pb-3">
@@ -163,10 +164,11 @@ export default function RiwayatPage() {
         ) : (
           <ul className="mt-6 space-y-4">
             {kuis.map((k) => (
-              <li key={k.id} className="rounded-2xl border-2 border-tinta bg-white p-5">
+              <li key={k.id} className="rounded-2xl border-2 border-tinta bg-white p-5 shadow-[0_4px_0_0_var(--tinta)]">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="truncate text-lg font-bold">{k.judul}</h2>
+                  <IkonKategori kategori={k.kategori} />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-lg font-extrabold">{k.judul}</h2>
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-lembut">
                       <span className="rounded-full bg-biru-muda px-3 py-0.5 text-xs font-bold text-biru-tua">{k.kategori}</span>
                       <span className="rounded-full bg-black/5 px-3 py-0.5 text-xs font-bold text-tinta">
@@ -210,7 +212,7 @@ export default function RiwayatPage() {
           {ruang.map((r) => {
             const st = STATUS[r.status] ?? STATUS.lobi
             return (
-              <li key={r.id} className="rounded-2xl border-2 border-tinta bg-white p-5">
+              <li key={r.id} className="rounded-2xl border-2 border-tinta bg-white p-5 shadow-[0_4px_0_0_var(--tinta)]">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="truncate text-lg font-bold">{r.judul}</h2>

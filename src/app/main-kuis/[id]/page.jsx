@@ -10,6 +10,7 @@ import { ambilKuis } from "@/libs/ambilKuis"
 import { formatDurasi } from "@/libs/format"
 import toast from "react-hot-toast"
 import Loading from "@/app/loading"
+import IkonKategori from "@/components/IkonKategori"
 import Auth from "@/components/Auth"
 import { useAuth } from "@/components/AuthProvider"
 import { buatRuang } from "@/libs/ruang"
@@ -87,8 +88,9 @@ const Page = () => {
                 <Button variant="ghost"><ArrowLeft size={16} /> Kembali</Button>
             </Link>
 
-            <div className="mt-4 rounded-3xl border-2 border-tinta bg-white p-6 sm:p-10">
-                <h1 className="text-3xl font-extrabold sm:text-4xl">{kuis.judul}</h1>
+            <div className="mt-4 rounded-3xl border-2 border-tinta bg-white p-6 shadow-[0_6px_0_0_var(--tinta)] sm:p-10">
+                <IkonKategori kategori={kuis.kategori} ukuran={56} />
+                <h1 className="mt-4 text-3xl font-extrabold sm:text-4xl"><span className="stabilo">{kuis.judul}</span></h1>
                 <p className="mt-3 max-w-xl text-lg text-lembut">{kuis.deskripsi}</p>
 
                 <div className="mt-8 grid gap-4 sm:grid-cols-3">

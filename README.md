@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-# edutest
-=======
 # EduTest
 
 **A Web-Based Educational Quiz Application**
@@ -184,6 +181,13 @@ Di halaman **Buat kuis**, panel "Impor soal dari JSON" mengisi form secara otoma
 - Maksimal 100 soal per impor. Gambar soal ditambahkan manual setelah impor.
 - Contoh siap pakai: `contoh-kuis.json`. Logika pembacaan ada di `src/libs/impor.js`.
 
+## Tampilan Ramai dan Podium Juara
+
+- **Beranda:** ilustrasi lembar jawaban beranimasi, stiker, pita berjalan, kartu "3 langkah", dan kartu kuis publik berwarna sesuai kategori (komponen `IkonKategori`). Latar halaman berpola titik dengan bentuk-bentuk stiker melayang (`LatarHias`, hanya di layar lebar), plus footer berwarna.
+- **Podium akhir multiplayer** (`Podium`, `HasilAkhir`): peringkat 3, 2, lalu juara 1 muncul bergiliran dengan bunyi, sorotan lampu, mahkota, dan hujan konfeti. Setelah itu daftar **Peringkat 4 sampai pemain terakhir** muncul satu per satu. Jika pemain kurang dari 4, daftar itu tidak ditampilkan. Podium dipakai di layar host dan pemain.
+- Konfeti juga muncul di hasil main sendiri bila skor 60 ke atas.
+- Semua animasi mengikuti pengaturan "kurangi gerakan" di perangkat.
+
 ## Available Scripts
 
 | Command | Description |
@@ -236,4 +240,3 @@ GitHub: https://github.com/Exicobt/edutest
 No license has been specified yet.
 
 All rights remain with the repository owner unless a license is added.
->>>>>>> 58bb2d0 (update)

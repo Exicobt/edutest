@@ -9,7 +9,7 @@ import Button from "./Button"
 import Papan from "./Papan"
 import Avatar from "./Avatar"
 import GambarSoal from "./GambarSoal"
-import Podium from "./Podium"
+import HasilAkhir from "./HasilAkhir"
 import EvaluasiSoal from "./EvaluasiSoal"
 import SuasanaKompetisi from "./SuasanaKompetisi"
 import { hitungIntensitas, labelTingkat } from "@/libs/intensitas"
@@ -324,10 +324,6 @@ const Main = ({ kode, room, pemain, kuis, gambar }) => {
 const Selesai = ({ kode, room, pemain, kuis, gambar }) => {
   const sudahSimpan = useRef(false)
 
-  useEffect(() => {
-    suara.fanfare()
-  }, [])
-
   // Simpan ringkasan sekali supaya muncul di riwayat host
   useEffect(() => {
     if (room.ringkasan || sudahSimpan.current || pemain.length === 0) return
@@ -347,13 +343,8 @@ const Selesai = ({ kode, room, pemain, kuis, gambar }) => {
       <p className="mt-2 text-lembut">{room.judul}</p>
 
       <div className="mt-10">
-        <Podium pemain={pemain} />
+        <HasilAkhir pemain={pemain} />
       </div>
-
-      <section aria-labelledby="klasemen" className="mt-12">
-        <h2 id="klasemen" className="mb-3 border-b-2 border-tinta pb-3 text-2xl font-bold">Klasemen akhir</h2>
-        <Papan pemain={pemain} />
-      </section>
 
       <div className="mt-12">
         {kuis ? (

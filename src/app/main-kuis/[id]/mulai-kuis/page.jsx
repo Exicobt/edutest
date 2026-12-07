@@ -7,10 +7,20 @@ import GambarSoal from "@/components/GambarSoal";
 import SuasanaKompetisi from "@/components/SuasanaKompetisi";
 import { hitungIntensitas, labelTingkat } from "@/libs/intensitas";
 import { suara } from "@/libs/suara";
-import { Clock, Trophy, House, CheckCircle, XCircle, Question } from "@phosphor-icons/react/dist/ssr";
+import { Clock, Trophy, House, CheckCircle, XCircle, Question, Flag, CaretLeft, CaretRight, SkipForward, PaperPlaneTilt } from "@phosphor-icons/react/dist/ssr";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import Swal from "sweetalert2";
+
+const acakArray = (arr) => {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+};
 
 export default function MulaiKuisClient() {
     const { id } = useParams();
@@ -20,13 +30,25 @@ export default function MulaiKuisClient() {
     const [detik, setDetik] = useState(0);
     const [index, setIndex] = useState(0);
     const [score, setScore] = useState(0);
-    const [pilihanAcak, setPilihanAcak] = useState([]);
-    const [pilihanJawaban, setPilihanJawaban] = useState(null);
+    // Opsi diacak sekali per soal, supaya urutannya tetap saat pindah-pindah soal
+    const [opsiMap, setOpsiMap] = useState([]);
+    // jawaban[i] = indeks opsi terpilih pada opsiMap[i], atau null bila belum dijawab
+    const [jawaban, setJawaban] = useState([]);
+    const [ragu, setRagu] = useState([]);
     const [jawabanUser, setJawabanUser] = useState([]);
     const [quizCompleted, setQuizCompleted] = useState(false);
     const [timeExpired, setTimeExpired] = useState(false);
     const [activeTab, setActiveTab] = useState('all');
     const [gambarMap, setGambarMap] = useState({});
+
+    const deadlineRef = useRef(null);
+    const selesaiRef = useRef(false);
+    const kuisRef = useRef([]);
+    const opsiRef = useRef([]);
+    const jawabanRef = useRef([]);
+    kuisRef.current = kuis;
+    opsiRef.current = opsiMap;
+    jawabanRef.current = jawaban;
 
     const formatWaktu = (detik) => {
         const jam = Math.floor(detik / 3600);
@@ -36,37 +58,80 @@ export default function MulaiKuisClient() {
         return `${pad(jam)}:${pad(menit)}:${pad(sisaDetik)}`;
     };
 
-    const acakArray = (arr) => {
-        return [...arr].sort(() => Math.random() - 0.5);
+    // Status tiap soal: 'ragu' (menimpa status lain), 'dijawab', atau 'belum'
+    const statusSoal = (i) => (ragu[i] ? 'ragu' : jawaban[i] !== null && jawaban[i] !== undefined ? 'dijawab' : 'belum');
+
+    const jumlahDijawab = jawaban.filter((j) => j !== null && j !== undefined).length;
+    const jumlahBelum = kuis.length - jumlahDijawab;
+    const jumlahRagu = ragu.filter(Boolean).length;
+
+    const pindahKe = (i) => {
+        if (i < 0 || i >= kuis.length || i === index) return;
+        setIndex(i);
     };
 
     const handlePilihanJawaban = (i) => {
-        if (pilihanJawaban !== null) return;
-        setPilihanJawaban(i);
+        if (selesaiRef.current) return;
+        suara.klik();
+        setJawaban((prev) => prev.map((j, k) => (k === index ? i : j)));
+    };
 
-        const benar = pilihanAcak[i].benar;
-        if (benar) suara.benar(); else suara.salah();
-        const jawabanInfo = {
-            soalIndex: index,
-            soal: kuis[index].soal,
-            jawabanUser: pilihanAcak[i].text,
-            jawabanBenar: kuis[index].benar,
-            isCorrect: benar
-        };
-        
-        setJawabanUser(prev => [...prev, jawabanInfo]);
+    const toggleRagu = () => {
+        suara.pop();
+        setRagu((prev) => prev.map((r, k) => (k === index ? !r : r)));
+    };
 
-        if (benar) {
-            setScore((prev) => prev + 100 / kuis.length);
-        }
-
-        setTimeout(() => {
-            if (index + 1 >= kuis.length) {
-                setQuizCompleted(true);
-            } else {
-                setIndex((prev) => prev + 1);
+    // Lewati: loncat ke soal berikutnya yang belum dijawab (berputar ke awal bila perlu)
+    const lewati = () => {
+        for (let step = 1; step < kuis.length; step++) {
+            const i = (index + step) % kuis.length;
+            if (jawaban[i] === null || jawaban[i] === undefined) {
+                setIndex(i);
+                return;
             }
-        }, 1000); 
+        }
+        toast("Semua soal sudah dijawab", { icon: "✅" });
+    };
+
+    // Hitung hasil dari jawaban terakhir lalu tampilkan halaman hasil
+    const selesaikan = (alasan) => {
+        if (selesaiRef.current) return;
+        selesaiRef.current = true;
+
+        const daftarSoal = kuisRef.current;
+        const hasil = daftarSoal.map((q, i) => {
+            const pilih = jawabanRef.current[i];
+            const sudah = pilih !== null && pilih !== undefined;
+            const opsi = sudah ? opsiRef.current[i][pilih] : null;
+            return {
+                soalIndex: i,
+                soal: q.soal,
+                jawabanUser: sudah ? opsi.text : null,
+                jawabanBenar: q.benar,
+                isCorrect: sudah ? opsi.benar : false,
+            };
+        });
+        const benar = hasil.filter((h) => h.isCorrect).length;
+
+        setJawabanUser(hasil);
+        setScore(daftarSoal.length ? (benar * 100) / daftarSoal.length : 0);
+        if (alasan === 'waktu') setTimeExpired(true); else setQuizCompleted(true);
+    };
+
+    const handleSubmit = async () => {
+        if (jumlahBelum > 0) return;
+        if (jumlahRagu > 0) {
+            const r = await Swal.fire({
+                title: "Masih ada soal ragu-ragu",
+                text: `${jumlahRagu} soal masih ditandai ragu. Kumpulkan sekarang?`,
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonText: "Kumpulkan",
+                cancelButtonText: "Periksa lagi",
+            });
+            if (!r.isConfirmed) return;
+        }
+        selesaikan('submit');
     };
 
     useEffect(() => {
@@ -75,9 +140,19 @@ export default function MulaiKuisClient() {
 
             try {
                 const data = await ambilKuis(id);
+                const gambar = await ambilGambarKuis(id);
+                const pertanyaan = data.pertanyaan;
+                setKuis(pertanyaan);
+                setOpsiMap(pertanyaan.map((q) => acakArray([
+                    { text: q.benar, benar: true },
+                    ...q.salah.map((s) => ({ text: s, benar: false })),
+                ])));
+                setJawaban(pertanyaan.map(() => null));
+                setRagu(pertanyaan.map(() => false));
+                setGambarMap(gambar);
                 setDetik(data.waktu);
-                setKuis(data.pertanyaan);
-                setGambarMap(await ambilGambarKuis(id));
+                // Hitung mundur berbasis tenggat, jadi tidak terpengaruh render ulang
+                deadlineRef.current = Date.now() + data.waktu * 1000;
             } catch (err) {
                 toast.error("Gagal mengambil data kuis.");
             } finally {
@@ -88,54 +163,38 @@ export default function MulaiKuisClient() {
         fetchData();
     }, [id]);
 
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setDetik((prev) => {
-                if (prev <= 1) {
-                    clearInterval(interval);
-                    setTimeExpired(true);
-                    
-                    const answeredIndices = jawabanUser.map(jawaban => jawaban.soalIndex);
-                    const unansweredQuestions = kuis.filter((_q, i) => !answeredIndices.includes(i))
-                        .map((q, i) => {
-                            const realIndex = kuis.findIndex((_q, idx) => !answeredIndices.includes(idx) && idx >= i);
-                            return {
-                                soalIndex: realIndex,
-                                soal: q.soal,
-                                jawabanUser: null,
-                                jawabanBenar: q.benar,
-                                isCorrect: false
-                            };
-                        });
-                    
-                    setJawabanUser(prev => [...prev, ...unansweredQuestions]);
-                    return 0;
-                }
-                return prev - 1;
-            });
-        }, 1000);
-        return () => clearInterval(interval);
-    }, [kuis, jawabanUser]);
-
-    useEffect(() => {
-        if (kuis.length === 0 || index >= kuis.length) return;
-
-        const opsi = [
-            { text: kuis[index].benar, benar: true },
-            ...kuis[index].salah.map((s) => ({ text: s, benar: false }))
-        ];
-        setPilihanAcak(acakArray(opsi));
-        setPilihanJawaban(null);
-    }, [index, kuis]);
-
     const selesai = quizCompleted || timeExpired;
+
+    // Timer: ketika waktu habis, soal otomatis dikumpulkan (yang kosong dihitung tidak terjawab)
+    useEffect(() => {
+        if (loading || kuis.length === 0 || selesai || !deadlineRef.current) return;
+        const interval = setInterval(() => {
+            const sisa = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
+            setDetik(sisa);
+            if (sisa <= 0) {
+                clearInterval(interval);
+                selesaikan('waktu');
+            }
+        }, 250);
+        return () => clearInterval(interval);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [loading, kuis.length, selesai]);
+
     const t = hitungIntensitas(index, kuis.length);
     const terakhir = kuis.length > 0 && index + 1 >= kuis.length;
+    const sudahMulai = useRef(false);
 
     // Suasana: soal baru berbunyi, detak jantung makin cepat di soal akhir
     useEffect(() => {
         if (loading || kuis.length === 0 || selesai) return;
-        if (terakhir && kuis.length > 1) suara.final(); else if (index === 0) suara.mulai(); else suara.soal(t);
+        if (!sudahMulai.current) {
+            sudahMulai.current = true;
+            suara.mulai();
+        } else if (terakhir && kuis.length > 1) {
+            suara.final();
+        } else {
+            suara.soal(t);
+        }
         suara.mulaiDenyut(t);
         return () => suara.hentikanDenyut();
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -163,7 +222,7 @@ export default function MulaiKuisClient() {
             <Button variant="secondary" size="md" className="mt-6" onClick={handleBackToHome}>Kembali ke beranda</Button>
         </div>
     );
-    
+
     const ResultComponent = () => {
         const correctAnswers = jawabanUser.filter(jawaban => jawaban.isCorrect).length;
         const incorrectAnswers = jawabanUser.filter(jawaban => jawaban.jawabanUser && !jawaban.isCorrect).length;
@@ -301,6 +360,14 @@ export default function MulaiKuisClient() {
                 ? { teks: `${tingkat.nama}!` }
                 : null;
 
+    const opsiSekarang = opsiMap[index] || [];
+    const pilihanSekarang = jawaban[index];
+    const gayaNav = {
+        belum: 'border-garis bg-white hover:border-tinta',
+        dijawab: 'border-tinta bg-biru text-white',
+        ragu: 'border-tinta bg-pensil text-tinta',
+    };
+
     return (
         <SuasanaKompetisi
             intensitas={t}
@@ -319,29 +386,35 @@ export default function MulaiKuisClient() {
                     <Clock size={20} weight="bold" /> {formatWaktu(detik)}
                 </div>
 
-                <div className="inline-flex items-center gap-2 rounded-full border-2 border-tinta bg-pensil px-4 py-2 font-mono text-lg font-bold">
-                    <Trophy size={20} weight="fill" /> {Math.round(score)} poin
+                <div className="inline-flex items-center gap-2 rounded-full border-2 border-tinta bg-white px-4 py-2 font-mono text-lg font-bold">
+                    <CheckCircle size={20} weight="fill" className="text-biru" /> {jumlahDijawab}/{kuis.length}
                 </div>
             </div>
 
             <div className="arena-kartu mt-6 rounded-3xl border-2 border-tinta bg-white p-6 sm:p-10">
                 <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3 text-sm font-semibold text-lembut">
+                    <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-lembut">
                         Pertanyaan {index + 1} dari {kuis.length}
                         <span className={`rounded-full border-2 border-tinta px-2.5 py-0.5 text-xs font-extrabold uppercase ${tingkat.warna}`}>
                             {tingkat.nama}
                         </span>
+                        {ragu[index] && (
+                            <span className="inline-flex items-center gap-1 rounded-full border-2 border-tinta bg-pensil px-2.5 py-0.5 text-xs font-extrabold uppercase text-tinta">
+                                <Flag size={12} weight="fill" /> Ragu
+                            </span>
+                        )}
                     </div>
                     <div
                         role="progressbar"
+                        aria-label="Soal terjawab"
                         aria-valuemin={0}
                         aria-valuemax={kuis.length}
-                        aria-valuenow={index + 1}
-                        className="h-2.5 w-32 overflow-hidden rounded-full bg-biru-muda"
+                        aria-valuenow={jumlahDijawab}
+                        className="h-2.5 w-24 shrink-0 overflow-hidden rounded-full bg-biru-muda sm:w-32"
                     >
                         <div
                             className="aksen-bar h-full rounded-full transition-all duration-500 ease-out"
-                            style={{ width: `${((index + 1) / kuis.length) * 100}%` }}
+                            style={{ width: `${(jumlahDijawab / kuis.length) * 100}%` }}
                         />
                     </div>
                 </div>
@@ -354,59 +427,100 @@ export default function MulaiKuisClient() {
                     <GambarSoal src={gambarMap[kuis[index].gambar]} className="mt-6" />
                 )}
 
-                <div className="mt-8 space-y-3">
-                    {pilihanAcak.map((pilihan, i) => {
-                        const belumMenjawab = pilihanJawaban === null
-                        const dipilih = pilihanJawaban === i
-                        const status = belumMenjawab
-                            ? 'netral'
-                            : dipilih
-                                ? (pilihan.benar ? 'benar' : 'salah')
-                                : (pilihan.benar ? 'kunci' : 'pudar')
-
-                        const gayaTombol = {
-                            netral: 'border-garis bg-white hover:border-tinta hover:bg-kertas',
-                            benar: 'border-benar bg-benar-muda',
-                            salah: 'border-salah bg-salah-muda',
-                            kunci: 'border-benar bg-white',
-                            pudar: 'border-garis bg-white opacity-50',
-                        }[status]
-
-                        const gayaGelembung = {
-                            netral: '',
-                            benar: 'gelembung-terisi !border-benar !bg-benar',
-                            salah: 'gelembung-terisi !border-salah !bg-salah',
-                            kunci: '!border-benar !text-benar',
-                            pudar: '',
-                        }[status]
-
+                <div className="mt-8 space-y-3" role="radiogroup" aria-label="Pilihan jawaban">
+                    {opsiSekarang.map((pilihan, i) => {
+                        const dipilih = pilihanSekarang === i;
                         return (
                             <button
                                 key={i}
+                                role="radio"
+                                aria-checked={dipilih}
                                 onClick={() => handlePilihanJawaban(i)}
-                                disabled={!belumMenjawab}
-                                className={`flex w-full items-center gap-4 rounded-2xl border-2 px-4 py-3.5 text-left transition-colors ${gayaTombol} ${belumMenjawab ? 'cursor-pointer' : 'cursor-default'}`}
+                                className={`flex w-full cursor-pointer items-center gap-4 rounded-2xl border-2 px-4 py-3.5 text-left transition-colors ${
+                                    dipilih ? 'border-tinta bg-biru-muda' : 'border-garis bg-white hover:border-tinta hover:bg-kertas'
+                                }`}
                             >
-                                <span className={`gelembung ${gayaGelembung}`}>
+                                <span className={`gelembung ${dipilih ? 'gelembung-terisi' : ''}`}>
                                     {String.fromCharCode(65 + i)}
                                 </span>
                                 <span className="flex-1 text-lg">{pilihan.text}</span>
-
-                                {!belumMenjawab && pilihan.benar && (
-                                    <CheckCircle size={26} weight="fill" className="text-benar" aria-label="Jawaban benar" />
-                                )}
-                                {dipilih && !pilihan.benar && (
-                                    <XCircle size={26} weight="fill" className="text-salah" aria-label="Jawaban salah" />
-                                )}
+                                {dipilih && <CheckCircle size={26} weight="fill" className="text-biru" aria-label="Jawabanmu" />}
                             </button>
-                        )
+                        );
                     })}
                 </div>
 
-                {pilihanJawaban === null && (
-                    <p className="mt-5 text-sm text-lembut">Pilih satu jawaban. Jawaban tidak bisa diubah.</p>
-                )}
+                <p className="mt-5 text-sm text-lembut">Jawaban bisa diganti kapan saja sebelum dikumpulkan. Pembahasan muncul setelah selesai.</p>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3 border-t-2 border-garis pt-6">
+                    <Button variant="primary" size="sm" onClick={() => pindahKe(index - 1)} disabled={index === 0}>
+                        <CaretLeft size={18} weight="bold" /> Sebelumnya
+                    </Button>
+                    <Button variant="primary" size="sm" onClick={() => pindahKe(index + 1)} disabled={terakhir}>
+                        Berikutnya <CaretRight size={18} weight="bold" />
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={lewati}>
+                        <SkipForward size={18} weight="bold" /> Lewati
+                    </Button>
+                    <Button
+                        variant={ragu[index] ? 'success' : 'primary'}
+                        size="sm"
+                        className="sm:ml-auto"
+                        onClick={toggleRagu}
+                    >
+                        <Flag size={18} weight={ragu[index] ? 'fill' : 'bold'} /> {ragu[index] ? 'Batal ragu' : 'Ragu-ragu'}
+                    </Button>
+                </div>
             </div>
+
+            <section aria-labelledby="judul-navigasi" className="mt-6 rounded-3xl border-2 border-tinta bg-white p-6">
+                <h2 id="judul-navigasi" className="text-lg font-bold">Navigasi soal</h2>
+
+                <div className="mt-4 grid grid-cols-5 gap-2.5 sm:grid-cols-8 md:grid-cols-10">
+                    {kuis.map((_q, i) => {
+                        const status = statusSoal(i);
+                        const label = { belum: 'belum dijawab', dijawab: 'sudah dijawab', ragu: 'ragu-ragu' }[status];
+                        return (
+                            <button
+                                key={i}
+                                onClick={() => pindahKe(i)}
+                                aria-label={`Soal ${i + 1}, ${label}`}
+                                aria-current={i === index ? 'step' : undefined}
+                                className={`relative flex h-11 cursor-pointer items-center justify-center rounded-xl border-2 font-display text-sm font-bold transition-colors ${gayaNav[status]} ${
+                                    i === index ? 'outline outline-[3px] outline-offset-2 outline-biru' : ''
+                                }`}
+                            >
+                                {i + 1}
+                                {status === 'ragu' && (
+                                    <Flag size={12} weight="fill" className="absolute -right-1 -top-1 rounded-full bg-white text-salah" />
+                                )}
+                                {status === 'ragu' && jawaban[i] !== null && jawaban[i] !== undefined && (
+                                    <span className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-tinta bg-biru" aria-hidden="true" />
+                                )}
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-lembut">
+                    <li className="flex items-center gap-2"><span className="h-4 w-4 rounded border-2 border-tinta bg-biru" /> Sudah dijawab</li>
+                    <li className="flex items-center gap-2"><span className="h-4 w-4 rounded border-2 border-garis bg-white" /> Belum dijawab</li>
+                    <li className="flex items-center gap-2"><span className="h-4 w-4 rounded border-2 border-tinta bg-pensil" /> Ragu-ragu (titik biru = sudah ada jawaban)</li>
+                </ul>
+
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-garis pt-5">
+                    <p className="text-sm text-lembut" aria-live="polite">
+                        {jumlahBelum > 0
+                            ? `${jumlahBelum} soal belum dijawab. Jawab semua soal untuk mengumpulkan.`
+                            : jumlahRagu > 0
+                                ? `Semua soal terjawab, ${jumlahRagu} masih ragu-ragu.`
+                                : 'Semua soal sudah dijawab.'}
+                    </p>
+                    <Button variant="secondary" size="md" onClick={handleSubmit} disabled={jumlahBelum > 0}>
+                        <PaperPlaneTilt size={20} weight="fill" /> Kumpulkan
+                    </Button>
+                </div>
+            </section>
         </div>
         </SuasanaKompetisi>
     );

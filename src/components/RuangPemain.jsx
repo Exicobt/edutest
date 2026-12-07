@@ -8,7 +8,7 @@ import toast from "react-hot-toast"
 import Button from "./Button"
 import Papan from "./Papan"
 import GambarSoal from "./GambarSoal"
-import Podium from "./Podium"
+import HasilAkhir from "./HasilAkhir"
 import EvaluasiSoal from "./EvaluasiSoal"
 import SuasanaKompetisi from "./SuasanaKompetisi"
 import { hitungIntensitas, labelTingkat } from "@/libs/intensitas"
@@ -262,10 +262,6 @@ const Selesai = ({ kode, room, pemain, kuis, gambar, uid }) => {
   const urut = urutkanPemain(pemain)
   const peringkat = urut.findIndex((p) => p.id === uid) + 1
 
-  useEffect(() => {
-    suara.fanfare()
-  }, [])
-
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-10 sm:px-6 sm:pt-14">
       <p className="font-semibold text-lembut">{room.judul}</p>
@@ -273,14 +269,13 @@ const Selesai = ({ kode, room, pemain, kuis, gambar, uid }) => {
         {peringkat > 0 ? `Kamu peringkat ${peringkat}` : "Permainan selesai"}
       </h1>
 
-      <div className="mt-10">
-        <Podium pemain={pemain} />
-      </div>
+      {peringkat > 0 && peringkat <= 3 && (
+        <p className="mt-2 font-semibold text-benar">Selamat, kamu masuk tiga besar!</p>
+      )}
 
-      <section aria-labelledby="klasemen" className="mt-12">
-        <h2 id="klasemen" className="mb-3 border-b-2 border-tinta pb-3 text-2xl font-bold">Klasemen akhir</h2>
-        <Papan pemain={pemain} uid={uid} />
-      </section>
+      <div className="mt-10">
+        <HasilAkhir pemain={pemain} uid={uid} />
+      </div>
 
       <div className="mt-12">
         {kuis ? (

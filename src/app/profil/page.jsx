@@ -129,7 +129,7 @@ export default function ProfilPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-12 sm:px-6 sm:pt-16">
-      <h1 className="text-4xl font-extrabold sm:text-5xl">Profil saya</h1>
+      <h1 className="text-4xl font-extrabold sm:text-5xl"><span className="stabilo">Profil saya</span></h1>
       <p className="mt-2 text-lembut">Atur foto dan nama yang tampil di EduTest.</p>
 
       <section

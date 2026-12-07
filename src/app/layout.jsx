@@ -3,6 +3,8 @@ import "./globals.css"
 import Navbar from "@/components/Navbar"
 import AuthProvider from "@/components/AuthProvider"
 import TombolSuara from "@/components/TombolSuara"
+import LatarHias from "@/components/LatarHias"
+import Footer from "@/components/Footer"
 import { Toaster } from "react-hot-toast"
 
 const display = Bricolage_Grotesque({
@@ -27,8 +29,10 @@ export default function RootLayout({ children }) {
     <html lang="id">
       <body className={`${display.variable} ${body.variable} antialiased`}>
         <AuthProvider>
+          <LatarHias />
           <Navbar />
           <main>{children}</main>
+          <Footer />
           <TombolSuara />
           <Toaster
             position="top-right"

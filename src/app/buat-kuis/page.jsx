@@ -230,7 +230,7 @@ const Page = () => {
         </Button>
       </Link>
 
-      <h1 className="mt-4 text-4xl font-extrabold sm:text-5xl">Buat kuis baru</h1>
+      <h1 className="mt-4 text-4xl font-extrabold sm:text-5xl">Buat <span className="stabilo">kuis baru</span></h1>
       <p className="mt-2 text-lembut">
         Tulis soal satu per satu, atau impor sekaligus dari JSON. Minimal 3 pertanyaan.
       </p>
