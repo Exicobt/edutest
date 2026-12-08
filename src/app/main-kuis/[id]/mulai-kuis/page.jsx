@@ -374,8 +374,10 @@ export default function MulaiKuisClient() {
             genting={menitMerah && detik > 0 && t >= 0.34}
             umumkan={pengumuman ? { kunci: index, ...pengumuman } : null}
         >
-        <div className="mx-auto max-w-3xl px-4 pb-24 pt-8 sm:px-6 sm:pt-12">
-            <div className="flex items-center justify-between gap-3">
+        <div className="mx-auto max-w-5xl px-4 pb-24 pt-8 sm:px-6 sm:pt-12 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-8">
+            <div className="lg:order-2">
+            {/* Timer menempel di bawah navbar sehingga selalu terlihat saat halaman di-scroll */}
+            <div className="sticky top-[4.75rem] z-30 -mx-3 flex items-center justify-between gap-3 rounded-2xl bg-kertas/80 px-3 py-2 backdrop-blur">
                 <div
                     role="timer"
                     aria-label="Sisa waktu"
@@ -391,7 +393,7 @@ export default function MulaiKuisClient() {
                 </div>
             </div>
 
-            <div className="arena-kartu mt-6 rounded-3xl border-2 border-tinta bg-white p-6 sm:p-10">
+            <div className="arena-kartu mt-4 rounded-3xl border-2 border-tinta bg-white p-6 sm:p-10">
                 <div className="flex items-center justify-between gap-4">
                     <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-lembut">
                         Pertanyaan {index + 1} dari {kuis.length}
@@ -472,11 +474,13 @@ export default function MulaiKuisClient() {
                     </Button>
                 </div>
             </div>
+            </div>
 
-            <section aria-labelledby="judul-navigasi" className="mt-6 rounded-3xl border-2 border-tinta bg-white p-6">
+            <aside className="mt-6 lg:order-1 lg:sticky lg:top-24 lg:mt-0">
+            <section aria-labelledby="judul-navigasi" className="rounded-3xl border-2 border-tinta bg-white p-5 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
                 <h2 id="judul-navigasi" className="text-lg font-bold">Navigasi soal</h2>
 
-                <div className="mt-4 grid grid-cols-5 gap-2.5 sm:grid-cols-8 md:grid-cols-10">
+                <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-5">
                     {kuis.map((_q, i) => {
                         const status = statusSoal(i);
                         const label = { belum: 'belum dijawab', dijawab: 'sudah dijawab', ragu: 'ragu-ragu' }[status];
@@ -502,13 +506,13 @@ export default function MulaiKuisClient() {
                     })}
                 </div>
 
-                <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-lembut">
+                <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-lembut lg:flex-col lg:gap-y-1.5">
                     <li className="flex items-center gap-2"><span className="h-4 w-4 rounded border-2 border-tinta bg-biru" /> Sudah dijawab</li>
                     <li className="flex items-center gap-2"><span className="h-4 w-4 rounded border-2 border-garis bg-white" /> Belum dijawab</li>
                     <li className="flex items-center gap-2"><span className="h-4 w-4 rounded border-2 border-tinta bg-pensil" /> Ragu-ragu (titik biru = sudah ada jawaban)</li>
                 </ul>
 
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-garis pt-5">
+                <div className="mt-5 flex flex-col gap-3 border-t-2 border-garis pt-5">
                     <p className="text-sm text-lembut" aria-live="polite">
                         {jumlahBelum > 0
                             ? `${jumlahBelum} soal belum dijawab. Jawab semua soal untuk mengumpulkan.`
@@ -516,11 +520,12 @@ export default function MulaiKuisClient() {
                                 ? `Semua soal terjawab, ${jumlahRagu} masih ragu-ragu.`
                                 : 'Semua soal sudah dijawab.'}
                     </p>
-                    <Button variant="secondary" size="md" onClick={handleSubmit} disabled={jumlahBelum > 0}>
+                    <Button variant="secondary" size="md" className="w-full" onClick={handleSubmit} disabled={jumlahBelum > 0}>
                         <PaperPlaneTilt size={20} weight="fill" /> Kumpulkan
                     </Button>
                 </div>
             </section>
+            </aside>
         </div>
         </SuasanaKompetisi>
     );

@@ -5,6 +5,7 @@ import OpsiJawaban from "./OpsiJawaban"
 import { useRef, useState } from "react"
 import toast from "react-hot-toast"
 import { kompresGambarSoal } from "@/libs/gambar"
+import { idKartuSoal } from "@/libs/soalEditor"
 
 export const MIN_PILIHAN = 2
 export const MAKS_PILIHAN = 5
@@ -49,7 +50,11 @@ const SoalBaru = ({ nomorSoal, data, onUbah, onDelete }) => {
   }
 
   return (
-    <fieldset className="my-5 w-full rounded-2xl border-2 border-garis bg-white p-5 transition-colors focus-within:border-tinta">
+    <fieldset
+      id={idKartuSoal(kunci)}
+      data-kunci={kunci}
+      className="my-5 w-full scroll-mt-28 rounded-2xl border-2 border-garis bg-white p-5 transition-colors focus-within:border-tinta"
+    >
       <div className="flex items-center justify-between">
         <legend className="float-left font-display text-lg font-bold">Pertanyaan {nomorSoal}</legend>
         <button

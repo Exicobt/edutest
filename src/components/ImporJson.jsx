@@ -179,7 +179,8 @@ const ImporJson = ({ onImpor }) => {
             atau private) bersifat opsional.
           </li>
           <li>
-            <code className="font-mono text-tinta">kategori</code> harus salah satu dari: {KATEGORI.join(", ")}.
+            <code className="font-mono text-tinta">kategori</code> boleh salah satu dari: {KATEGORI.join(", ")}, atau nama kategori
+            lain yang kamu tulis sendiri.
           </li>
           <li>Maksimal {BATAS_SOAL_IMPOR} soal per impor. Gambar ditambahkan manual setelah impor.</li>
           <li>Format lama dengan kunci seperti &quot;Pertanyaan 1&quot;, &quot;True&quot;, dan &quot;False&quot; juga dikenali.</li>

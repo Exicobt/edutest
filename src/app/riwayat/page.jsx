@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { collection, getDocs, getFirestore, query, where } from "firebase/firestore"
-import { BarChart3, Copy, Plus, Users } from "lucide-react"
+import { BarChart3, Copy, Pencil, Plus, Users } from "lucide-react"
 import { Brain } from "@phosphor-icons/react/dist/ssr"
 import toast from "react-hot-toast"
 import { app } from "@/libs/firebase"
@@ -193,6 +193,11 @@ export default function RiwayatPage() {
                 <div className="mt-4 flex flex-wrap gap-3">
                   <Link href={`/main-kuis/${k.id}`}>
                     <Button>Buka kuis</Button>
+                  </Link>
+                  <Link href={`/main-kuis/${k.id}/edit`}>
+                    <Button>
+                      <Pencil size={16} /> Edit
+                    </Button>
                   </Link>
                   <Button variant="success" onClick={() => hostBaru(k)} disabled={membuatId === k.id}>
                     <Users size={16} /> {membuatId === k.id ? "Membuat ruang..." : "Host multiplayer"}

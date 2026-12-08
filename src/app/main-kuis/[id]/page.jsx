@@ -3,7 +3,7 @@
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Clock, Tag, Brain } from "@phosphor-icons/react/dist/ssr"
-import { ArrowLeft, ChevronRight, Users } from "lucide-react"
+import { ArrowLeft, ChevronRight, Pencil, Users } from "lucide-react"
 import Link from "next/link"
 import Button from "@/components/Button"
 import { ambilKuis } from "@/libs/ambilKuis"
@@ -69,6 +69,8 @@ const Page = () => {
 
     // Kuis lama tanpa field "pembuat" boleh di-host siapa saja yang sudah masuk
     const bolehHost = user && (!kuis.pembuat || kuis.pembuat === user.uid)
+    // Hanya pembuat yang tercatat yang boleh mengedit (sesuai aturan Firestore)
+    const bolehEdit = user && kuis.pembuat === user.uid
 
     const buatRuangBaru = async () => {
         setMembuatRuang(true)
@@ -114,6 +116,16 @@ const Page = () => {
                         </Button>
                     )}
                 </div>
+
+                {bolehEdit && (
+                    <div className="mt-3">
+                        <Link href={`/main-kuis/${id}/edit`}>
+                            <Button variant="primary" size="md" className="w-full">
+                                <Pencil size={18} /> Edit kuis
+                            </Button>
+                        </Link>
+                    </div>
+                )}
 
                 {!user && (
                     <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-lembut">

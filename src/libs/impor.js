@@ -1,4 +1,4 @@
-import { KATEGORI } from "./kategori"
+import { KATEGORI, normalisasiKategori, PANJANG_MAKS_KATEGORI, PANJANG_MIN_KATEGORI } from "./kategori"
 
 export const BATAS_SOAL_IMPOR = 100
 export const BATAS_KARAKTER_IMPOR = 500_000
@@ -26,7 +26,7 @@ Jumlah soal: [ISI JUMLAH]
 
 Aturan:
 - Setiap soal punya tepat 1 jawaban "benar" dan 1 sampai ${MAKS_SALAH} jawaban "salah" (array).
-- "kategori" harus salah satu dari: ${KATEGORI.join(", ")}.
+- "kategori" sebaiknya salah satu dari: ${KATEGORI.join(", ")}. Jika tidak ada yang cocok, tulis nama kategori sendiri (maksimal ${PANJANG_MAKS_KATEGORI} karakter).
 - "tipe" adalah "publik" atau "private". "waktu" dalam detik.
 - Semua pilihan jawaban dalam satu soal harus berbeda.
 
@@ -173,9 +173,16 @@ export const parseImporKuis = (mentah) => {
     else peringatan.push('Field "tipe" harus "publik" atau "private", jadi diabaikan.')
   }
   if (kategori) {
-    const cocok = KATEGORI.find((k) => k.toLowerCase() === kategori.toLowerCase())
-    if (cocok) info.kategori = cocok
-    else peringatan.push(`Kategori "${kategori}" tidak dikenali. Pilih manual (${KATEGORI.join(", ")}).`)
+    // Kategori di luar daftar bawaan diterima sebagai kategori kustom
+    const bersih = normalisasiKategori(kategori)
+    if (bersih.length >= PANJANG_MIN_KATEGORI) {
+      if (bersih.length < kategori.replace(/\s+/g, " ").trim().length) {
+        peringatan.push(`Nama kategori dipotong menjadi ${PANJANG_MAKS_KATEGORI} karakter.`)
+      }
+      info.kategori = bersih
+    } else {
+      peringatan.push("Nama kategori terlalu pendek, jadi diabaikan.")
+    }
   }
 
   if (soal.length === 0) {
