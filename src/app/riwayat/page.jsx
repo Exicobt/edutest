@@ -4,9 +4,11 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { collection, getDocs, getFirestore, query, where } from "firebase/firestore"
-import { BarChart3, Copy, Pencil, Plus, Users } from "lucide-react"
+import { BarChart3, Copy, Pencil, Plus, Trash2, Users } from "lucide-react"
 import { Brain } from "@phosphor-icons/react/dist/ssr"
 import toast from "react-hot-toast"
+import Swal from "sweetalert2"
+import { hapusKuis } from "@/libs/hapusKuis"
 import { app } from "@/libs/firebase"
 import { buatRuang } from "@/libs/ruang"
 import { useAuth } from "@/components/AuthProvider"
@@ -45,6 +47,7 @@ export default function RiwayatPage() {
   const [memuat, setMemuat] = useState(true)
   const [tab, setTab] = useState("kuis")
   const [membuatId, setMembuatId] = useState(null)
+  const [menghapusId, setMenghapusId] = useState(null)
 
   useEffect(() => {
     if (!user) return
@@ -90,6 +93,31 @@ export default function RiwayatPage() {
       toast.success("Kode disalin")
     } catch {
       toast.error("Kode gagal disalin")
+    }
+  }
+
+  const hapus = async (k) => {
+    const r = await Swal.fire({
+      title: "Hapus kuis ini?",
+      text: `"${k.judul}" beserta semua soal dan gambarnya akan dihapus permanen.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Hapus",
+      cancelButtonText: "Batal",
+      confirmButtonColor: "#e5484d",
+      cancelButtonColor: "#5b6478",
+    })
+    if (!r.isConfirmed) return
+    setMenghapusId(k.id)
+    try {
+      await hapusKuis(k.id)
+      setKuis((prev) => prev.filter((x) => x.id !== k.id))
+      toast.success("Kuis dihapus")
+    } catch (err) {
+      console.error(err)
+      toast.error(err.message || "Gagal menghapus kuis")
+    } finally {
+      setMenghapusId(null)
     }
   }
 
@@ -201,6 +229,9 @@ export default function RiwayatPage() {
                   </Link>
                   <Button variant="success" onClick={() => hostBaru(k)} disabled={membuatId === k.id}>
                     <Users size={16} /> {membuatId === k.id ? "Membuat ruang..." : "Host multiplayer"}
+                  </Button>
+                  <Button variant="danger" onClick={() => hapus(k)} disabled={menghapusId === k.id}>
+                    <Trash2 size={16} /> {menghapusId === k.id ? "Menghapus..." : "Hapus"}
                   </Button>
                 </div>
               </li>

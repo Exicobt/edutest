@@ -3,12 +3,14 @@
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Clock, Tag, Brain } from "@phosphor-icons/react/dist/ssr"
-import { ArrowLeft, ChevronRight, Pencil, Users } from "lucide-react"
+import { ArrowLeft, ChevronRight, Pencil, Trash2, UserRound, Users } from "lucide-react"
 import Link from "next/link"
 import Button from "@/components/Button"
 import { ambilKuis } from "@/libs/ambilKuis"
 import { formatDurasi } from "@/libs/format"
 import toast from "react-hot-toast"
+import Swal from "sweetalert2"
+import { hapusKuis } from "@/libs/hapusKuis"
 import Loading from "@/app/loading"
 import IkonKategori from "@/components/IkonKategori"
 import Auth from "@/components/Auth"
@@ -33,6 +35,7 @@ const Page = () => {
     const [kuis, setKuis] = useState(null)
     const [loading, setLoading] = useState(true)
     const [membuatRuang, setMembuatRuang] = useState(false)
+    const [menghapus, setMenghapus] = useState(false)
     const router = useRouter()
     const { user, nama } = useAuth()
 
@@ -72,6 +75,30 @@ const Page = () => {
     // Hanya pembuat yang tercatat yang boleh mengedit (sesuai aturan Firestore)
     const bolehEdit = user && kuis.pembuat === user.uid
 
+    const hapus = async () => {
+        const r = await Swal.fire({
+            title: "Hapus kuis ini?",
+            text: `"${kuis.judul}" beserta semua soal dan gambarnya akan dihapus permanen.`,
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: "Hapus",
+            cancelButtonText: "Batal",
+            confirmButtonColor: "#e5484d",
+            cancelButtonColor: "#5b6478",
+        })
+        if (!r.isConfirmed) return
+        setMenghapus(true)
+        try {
+            await hapusKuis(id)
+            toast.success("Kuis dihapus")
+            router.push("/riwayat")
+        } catch (err) {
+            console.error(err)
+            toast.error(err.message || "Gagal menghapus kuis")
+            setMenghapus(false)
+        }
+    }
+
     const buatRuangBaru = async () => {
         setMembuatRuang(true)
         try {
@@ -93,6 +120,11 @@ const Page = () => {
             <div className="mt-4 rounded-3xl border-2 border-tinta bg-white p-6 shadow-[0_6px_0_0_var(--tinta)] sm:p-10">
                 <IkonKategori kategori={kuis.kategori} ukuran={56} />
                 <h1 className="mt-4 text-3xl font-extrabold sm:text-4xl"><span className="stabilo">{kuis.judul}</span></h1>
+                {kuis.pembuatNama && (
+                    <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-lembut">
+                        <UserRound size={16} /> Ditulis oleh <span className="text-tinta">{kuis.pembuatNama}</span>
+                    </p>
+                )}
                 <p className="mt-3 max-w-xl text-lg text-lembut">{kuis.deskripsi}</p>
 
                 <div className="mt-8 grid gap-4 sm:grid-cols-3">
@@ -124,6 +156,9 @@ const Page = () => {
                                 <Pencil size={18} /> Edit kuis
                             </Button>
                         </Link>
+                        <Button variant="danger" size="md" className="mt-3 w-full" onClick={hapus} disabled={menghapus}>
+                            <Trash2 size={18} /> {menghapus ? "Menghapus..." : "Hapus kuis"}
+                        </Button>
                     </div>
                 )}
 

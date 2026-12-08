@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { collection, doc, getDoc, getDocs, getFirestore, query, where } from "firebase/firestore"
 import { Plus } from "lucide-react"
-import { Brain, Clock, Hash, Lightning, Trophy } from "@phosphor-icons/react/dist/ssr"
+import { Brain, Clock, Hash, Lightning, Trophy, UserCircle } from "@phosphor-icons/react/dist/ssr"
 import toast from "react-hot-toast"
 import Button from "@/components/Button"
 import LembarJawaban from "@/components/LembarJawaban"
@@ -260,6 +260,12 @@ export default function Home() {
                       <span className="flex items-center gap-1.5">
                         <Clock size={16} /> {formatDurasi(quiz.waktu)}
                       </span>
+                      {quiz.pembuatNama && (
+                        <span className="ml-auto flex min-w-0 items-center gap-1.5">
+                          <UserCircle size={16} className="shrink-0" />
+                          <span className="truncate">{quiz.pembuatNama}</span>
+                        </span>
+                      )}
                     </div>
                   </Link>
                 </li>
